@@ -12,6 +12,8 @@ import com.burnafter.message_service.outbox.OutboxEvent;
 import com.burnafter.message_service.outbox.OutboxRepository;
 import com.burnafter.message_service.repository.PasteRepository;
 import org.slf4j.MDC;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +26,8 @@ import java.util.UUID;
 
 @Service
 public class PasteService {
+
+    private static final Logger log = LoggerFactory.getLogger(PasteService.class);
 
     // AES-GCM ciphertext = plaintext + 16-byte tag. The UI allows 12,000 characters
     // (at most 4 bytes each in UTF-8, so ~48 KB): 64 KiB leaves headroom.
@@ -54,6 +58,8 @@ public class PasteService {
         Paste paste = new Paste(req.ciphertext, req.iv, now, now.plus(ttl(req.expiresIn)), req.views);
         pasteRepository.save(paste);
 
+        log.info("Created new paste with ID: {}", paste.getId());
+        
         outboxRepository.save(new OutboxEvent(
                 paste.getId(),
                 "PASTE_CREATED",
